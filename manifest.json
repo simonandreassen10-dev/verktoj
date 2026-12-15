@@ -1,14 +1,14 @@
 {
   "name": "Værktøjer – Aktiesalg & skat",
   "short_name": "Værktøjer",
-  "description": "Overblik over aktiesalg, gevinst, skat og fremførte tab.",
+  "description": "Portefølje, månedligt afkast, aktiesalg og skatteoverblik.",
   "lang": "da-DK",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F0F1F3",
-  "theme_color": "#33415C",
+  "background_color": "#F5F7F8",
+  "theme_color": "#008562",
   "icons": [
     {
       "src": "./icon-192.png",
@@ -22,5 +22,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "id": "./index.html"
 }
