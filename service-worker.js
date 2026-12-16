@@ -1,5 +1,5 @@
 /* Only cache the public HTML shell, manifest and application icons. */
-const CACHE = 'vaerktojer-app-v12';
+const CACHE = 'vaerktojer-app-v13';
 const root = new URL('./', self.registration.scope);
 const shell = new URL('./',root).href;
 const entry = new Set(['./','index.html','overblik','overblik.html'].map(p=>new URL(p,root).pathname));
@@ -27,7 +27,7 @@ self.addEventListener('activate', event=>{
   event.waitUntil((async()=>{
     // Leave other sites' caches, browser storage and Firebase sessions untouched.
     const keys=await caches.keys();
-    await Promise.all(keys.filter(k=>/^vaerktojer-app-v(?:[1-9]|10|11)$/.test(k)).map(k=>caches.delete(k)));
+    await Promise.all(keys.filter(k=>/^vaerktojer-app-v(?:[1-9]|10|11|12)$/.test(k)).map(k=>caches.delete(k)));
     await self.clients.claim();
   })());
 });
