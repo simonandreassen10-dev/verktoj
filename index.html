@@ -5,16 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://www.gstatic.com https://apis.google.com; connect-src 'self' https://*.googleapis.com https://www.gstatic.com https://aktiesalg-23bd9.firebaseapp.com; frame-src https://aktiesalg-23bd9.firebaseapp.com; style-src 'unsafe-inline'; font-src data:; worker-src 'self'; manifest-src 'self'; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'">
-<meta name="portfolio-shell" content="13">
+<meta name="portfolio-shell" content="14">
 <meta name="theme-color" content="#008562">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Værktøjer">
 <link rel="manifest" href="./manifest.json">
-<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=14">
 <title>Portefølje · Overblik</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23098870'/%3E%3Cpath d='M6 22L13 13L18 17L26 8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=14">
 <style>
 /*Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
@@ -483,18 +483,53 @@ a.link{text-decoration:none}
 <div id="toast" role="status"></div>
 <input type="file" id="importer" accept=".json,application/json" hidden>
 <script>
-if ('serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'}).then(registration=>{
-    // Recheck the app bundle after a long pause, without interrupting an edit.
-    let lastCheck=Date.now();
-    document.addEventListener('visibilitychange',()=>{
-      if(document.visibilityState==='visible' && Date.now()-lastCheck>3600000){
-        lastCheck=Date.now();
-        registration.update().catch(()=>{});
-      }
-    });
-  }).catch(()=>{ /* The app can still be used online. */ });
-}
+// Check the public app version on launch, on resume (including the back-forward
+// cache) and after reconnecting. Never refresh an edit or a pending save.
+(() => {
+ if(!window.isSecureContext)return;
+ const current=Number(document.querySelector('meta[name="portfolio-shell"]').content);
+ const manifest=document.querySelector('link[rel="manifest"]').href;
+ const sw='serviceWorker' in navigator?navigator.serviceWorker:null;
+ const registration=sw?sw.register('./service-worker.js',{scope:'./',updateViaCache:'none'}).catch(()=>null):Promise.resolve(null);
+ let checking=false, interaction=0, reloading=false;
+ const touch=()=>interaction++;
+ for(const event of ['pointerdown','keydown','input'])document.addEventListener(event,touch,{capture:true,passive:true});
+ function busy(){
+  return document.visibilityState!=='visible'||!navigator.onLine||syncing||pending||failedSave||
+   document.querySelector('dialog[open],input:focus,select:focus,textarea:focus,[contenteditable="true"]:focus,body.open,.drop')||
+   Array.from(document.querySelectorAll('#loginForm input')).some(input=>input.value)||
+   document.querySelector('#mnResult .empty.neg,#tr-all:checked')||
+   Array.from(document.querySelectorAll('#tr-filters input,#tr-filters select')).some(el=>
+    el.tagName==='SELECT'?el.selectedIndex>0:el.value.length>0);
+ }
+ async function check(){
+  if(checking||reloading||document.visibilityState!=='visible'||!navigator.onLine)return;
+  checking=true;
+  const before=interaction;
+  const abort=new AbortController();
+  const timer=setTimeout(()=>abort.abort(),10000);
+  try{
+   // A registered worker can update its icon cache while the user is editing.
+   registration.then(reg=>{if(reg?.active)reg.update().catch(()=>{});});
+   const response=await fetch(manifest,{cache:'no-store',credentials:'omit',signal:abort.signal});
+   if(!response.ok||response.redirected)return;
+   const remote=Number((await response.json())['x-app-version']);
+   if(!Number.isSafeInteger(remote)||remote<=current||before!==interaction||busy())return;
+   // If a CDN is still serving an older HTML file, never loop on reload.
+   const last='portfolio-reload-'+remote;
+   try{
+    if(Date.now()-Number(sessionStorage.getItem(last))<120000)return;
+    sessionStorage.setItem(last,String(Date.now()));
+   }catch{return}
+   reloading=true;
+   location.reload();
+  }catch{ /* Keep the current screen if the connection is unavailable. */ }
+  finally{clearTimeout(timer);checking=false}
+ }
+ window.addEventListener('pageshow',check);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check();});
+ window.addEventListener('online',check);
+})();
 
 ;
 
